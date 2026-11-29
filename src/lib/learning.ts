@@ -57,7 +57,7 @@ export function dueSummaries(catalog:CardSummary[],p:Progress,now=new Date()):Ca
 export function searchCards(catalog:CardSummary[],query:string,pos:string,onlyFav:boolean,onlyUnread:boolean,p:Progress):CardSummary[] {
   const q=query.normalize('NFKC').toLocaleLowerCase().trim();
   const fav=new Set(p.favorites);
-  return catalog.filter(s=>(!q||(s.word+' '+s.hidden_meaning_ja+' '+s.known_meaning_ja).normalize('NFKC').toLocaleLowerCase().includes(q)) &&
+  return catalog.filter(s=>(!q||(s.word+' '+s.hidden_meaning_ja+' '+s.known_meaning_ja+' '+(s.lexical_pattern??'')+' '+(s.lexical_context_ja??'')).normalize('NFKC').toLocaleLowerCase().includes(q)) &&
     (!pos||s.pos===pos)&&(!onlyFav||fav.has(s.candidate_id))&&(!onlyUnread||!p.viewed[s.candidate_id]));
 }
 function normalizeMeaning(s:string) { return s.normalize('NFKC').replace(/[\s、・。！!（）()\-\u30fb]/g,'').toLowerCase(); }

@@ -157,10 +157,16 @@ if(scope.sourceCount!==cards.length||classified.size!==830||scope.groups.functio
 const excluded = new Set([...scope.groups.function_or_grammar,...scope.groups.compositional]);
 const supplemental = new Set([...scope.groups.supplementary,...scope.groups.review_supplementary]);
 const pending = new Set(scope.groups.review_pending);
-cards = cards.filter(card=>!excluded.has(card.global_order)).map(card=>({
-  ...card, collection:supplemental.has(card.global_order)?'expressions':pending.has(card.global_order)?'review':'vocabulary',
-  scope_class:classified.get(card.global_order)||'unclassified'
-}));
+const focusOrders=Object.keys(scope.focus||{}).map(Number);
+if(focusOrders.length!==scope.groups.review_lexical.length||focusOrders.some(n=>!scope.groups.review_lexical.includes(n)))throw new Error('Lexical focus scope mismatch');
+cards = cards.filter(card=>!excluded.has(card.global_order)).map(card=>{
+  const focus=scope.focus?.[card.global_order];
+  return {
+    ...card, ...(focus?{pos:focus.pos,hidden_meaning_ja:focus.meaning_ja,lexical_context_ja:card.hidden_meaning_ja,lexical_pattern:focus.pattern}:{}),
+    collection:supplemental.has(card.global_order)?'expressions':pending.has(card.global_order)?'review':'vocabulary',
+    scope_class:classified.get(card.global_order)||'unclassified'
+  };
+});
 if(cards.length!==scope.sourceCount-excluded.size)throw new Error('Active count mismatch');
 const mainCount=cards.filter(c=>c.collection==='vocabulary').length;
 const expressionCount=cards.filter(c=>c.collection==='expressions').length;
@@ -179,6 +185,8 @@ const catalog=cards.map((card,i)=>({
   status:card.status,
   collection:card.collection,
   scope_class:card.scope_class,
+  lexical_context_ja:card.lexical_context_ja,
+  lexical_pattern:card.lexical_pattern,
   chunk:Math.floor(i/chunkSize)
 }));
 const chunks=Math.ceil(cards.length/chunkSize);

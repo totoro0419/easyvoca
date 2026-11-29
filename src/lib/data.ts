@@ -31,7 +31,7 @@ export async function getCard(summary:CardSummary):Promise<ContentCard> {
   const cards=await loadChunk(summary.chunk);
   const found=cards.find(card=>card.candidate_id===summary.candidate_id);
   if (!found) throw new Error('教材IDの対応が不一致: '+summary.candidate_id);
-  return {...found,collection:summary.collection,scope_class:summary.scope_class};
+  return {...found,collection:summary.collection,scope_class:summary.scope_class,pos:summary.pos,hidden_meaning_ja:summary.hidden_meaning_ja,lexical_context_ja:summary.lexical_context_ja,lexical_pattern:summary.lexical_pattern};
 }
 export function prefetchCard(summary?:CardSummary) {
   if (summary) void loadChunk(summary.chunk).catch(()=>undefined);

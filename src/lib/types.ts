@@ -2,6 +2,8 @@ export type Collection = 'vocabulary' | 'expressions' | 'review';
 export interface CardSummary {
   collection?: Collection;
   scope_class?: string;
+  lexical_context_ja?: string;
+  lexical_pattern?: string;
   candidate_id: string;
   global_order: number;
   word: string;
@@ -14,6 +16,8 @@ export interface CardSummary {
 export interface ContentCard {
   collection?: Collection;
   scope_class?: string;
+  lexical_context_ja?: string;
+  lexical_pattern?: string;
   candidate_id: string;
   global_order: number;
   index: number;

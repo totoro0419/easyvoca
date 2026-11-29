@@ -6,7 +6,7 @@ import {loadCatalog,loadMeta,getCard} from './lib/data';
 import {downloadOffline,inspectOffline,subscribeOffline,getOfflineStatus} from './lib/offline';
 import {emptyProgress,startSession,finishSession,searchCards,makeChoices,reviewResult,dueSummaries,localDay,reconcileStudyProgress} from './lib/learning';
 import {readProgress,writeProgress} from './lib/storage';
-import {mainVocabulary,collectionLabel,scopeCounts} from './lib/scope';
+import {mainVocabulary,collectionLabel,scopeCounts,scopeCollection} from './lib/scope';
 import type {CardSummary,ContentCard,ContentMeta,Progress,Tab,Collection} from './lib/types';
 
 const navTabs: {id:Tab;name:string;Icon:typeof Home}[]=[
@@ -212,7 +212,7 @@ function HomeView({p,meta,onStudy,onReview,onOpen}:{p:Progress;meta:ContentMeta|
       {ongoing&&s?<div className="session-progress"><div className="session-progress-top"><span>進行中のセッション</span><strong>{Math.min(s.cursor+1,s.ids.length)} / {s.ids.length}</strong></div><div className="progress-track"><div style={{width:Math.min(100,(s.cursor+1)/s.ids.length*100)+'%'}}/></div></div>:completed?<p className="completion-hint"><Check size={16}/>前のセッションが完了しました。次の20件へ進めます。</p>:null}
     </section>
     <section className="stats-section" aria-label="学習状況"><div className="section-heading"><h2>学習の記録</h2><span>少しずつ、確実に。</span></div><div className="stats-row"><div><strong>{today.toLocaleString('ja-JP')}</strong><span>今日の閲覧</span></div><div><strong>{viewed.length.toLocaleString('ja-JP')}</strong><span>累計閲覧</span></div><div><strong>{Object.keys(p.reviews).length.toLocaleString('ja-JP')}</strong><span>復習した語義</span></div></div><p className="subtle-note">※ 閲覧数は暗記できた単語数ではありません。{due>0?' 復習予定 '+due+' 件。':''}</p></section>
-    <section className="picks-section"><div className="section-heading"><h2>単語を見つける</h2><span>{meta?(meta.mainCount??scopeCounts.vocabulary).toLocaleString('ja-JP')+'の単語別義から':'教材を読み込み中'}</span></div><div className="pick-list">{meta?.featured.map(item=><button className="pick-item" onClick={()=>onOpen(item.candidate_id)} key={item.candidate_id}><div><strong>{item.word}</strong><p>{item.hidden_meaning_ja}</p></div><ChevronRight size={19}/></button>)}</div></section>
+    <section className="picks-section"><div className="section-heading"><h2>単語を見つける</h2><span>{meta?(meta.mainCount??scopeCounts.vocabulary).toLocaleString('ja-JP')+'の単語別義から':'教材を読み込み中'}</span></div><div className="pick-list">{meta?.featured.filter(item=>scopeCollection(item.global_order)==='vocabulary').map(item=><button className="pick-item" onClick={()=>onOpen(item.candidate_id)} key={item.candidate_id}><div><strong>{item.word}</strong><p>{item.hidden_meaning_ja}</p></div><ChevronRight size={19}/></button>)}</div></section>
   </div>;
 }
 
@@ -220,12 +220,12 @@ function CardBody({card,preview=false}:{card:ContentCard;preview?:boolean}){
   return <article className="vocab-content">
     <div className="vocab-head"><h1>{card.word}</h1><div className="pronunciation"><span>{card.pos}</span>{card.collection&&card.collection!=='vocabulary'&&<span>{collectionLabel(card.collection)}</span>}{(card.pronunciation_ipa||card.pronunciation)&&<span>{card.pronunciation_ipa||card.pronunciation}</span>}</div></div>
     {card.collection==='review'&&<p className="subtle-note">語義の独立性を再確認中の教材です。通常の学習対象には含まれません。</p>}{card.status==='hold'&&<p className="inline-error">この教材は元データで「要確認」とされています。語義・例文は未確定です。</p>}
-    <div className="meaning-block"><p className="known-meaning"><span>よく知られている意味</span>{card.known_meaning_ja}</p><div className="hidden-meaning"><span>{card.scope_class==='review_lexical'?'単語固有の別義':'見落としやすい意味'}</span><h2>{card.hidden_meaning_ja}</h2></div></div>
+    <div className="meaning-block"><p className="known-meaning"><span>よく知られている意味</span>{card.known_meaning_ja}</p><div className="hidden-meaning"><span>{card.scope_class==='review_lexical'&&card.pos!=='phrasal verb'?'単語固有の別義':'見落としやすい意味'}</span><h2>{card.hidden_meaning_ja}</h2></div></div>
     <section className="content-section"><h3>例文</h3>{card.example_en?<p className="english-example">{card.example_en}</p>:<p className="subtle-note">英語例文は原データに収録されていません。</p>}{card.example_ja&&<p className="japanese-example">{card.example_ja}</p>}</section>
     <section className="content-section"><h3>コアイメージ</h3><p className="explanation">{card.core_image_explanation_ja}</p>
       <Diagram source={card.diagram_svg} cardId={card.candidate_id} alt={card.diagram_alt||card.word+"のコアイメージ"} preview={preview}/>
     </section>
-    {card.usage_notes&&(Array.isArray(card.usage_notes)?card.usage_notes.length:Boolean(card.usage_notes))?<section className="content-section usage-section"><h3>重要語法</h3>{(Array.isArray(card.usage_notes)?card.usage_notes:[card.usage_notes]).map((note,i)=><p key={i}>{note}</p>)}</section>:null}
+    {(card.lexical_pattern||card.usage_notes&&(Array.isArray(card.usage_notes)?card.usage_notes.length:Boolean(card.usage_notes)))?<section className="content-section usage-section"><h3>重要語法</h3>{card.lexical_pattern&&<p>{card.lexical_pattern}</p>}{card.usage_notes&&(Array.isArray(card.usage_notes)?card.usage_notes:[card.usage_notes]).map((note,i)=><p key={i}>{note}</p>)}</section>:null}
     {!preview&&<p className="swipe-tip"><span>← 左スワイプで次へ</span><span>右スワイプで前へ →</span></p>}
   </article>;
 }

@@ -492,7 +492,6 @@
       369,
       404,
       446,
-      460,
       507,
       537,
       582,
@@ -508,14 +507,11 @@
       921,
       935,
       948,
-      961,
       1087,
       1208,
       1216,
       1594,
-      1795,
       2164,
-      2177,
       2182,
       2209,
       2526,
@@ -528,15 +524,11 @@
       3109,
       3173,
       3180,
-      3441,
       3600,
-      3863,
       3950,
       3956,
-      4019,
       4051,
       4450,
-      4510,
       4923,
       4983
     ],
@@ -616,6 +608,7 @@
       359,
       437,
       451,
+      460,
       519,
       530,
       531,
@@ -633,6 +626,7 @@
       869,
       871,
       895,
+      961,
       1046,
       1052,
       1065,
@@ -647,9 +641,11 @@
       1156,
       1595,
       1596,
+      1795,
       1895,
       1960,
       1979,
+      2177,
       2199,
       2303,
       2521,
@@ -666,6 +662,7 @@
       3371,
       3418,
       3438,
+      3441,
       3444,
       3452,
       3485,
@@ -674,11 +671,13 @@
       3534,
       3537,
       3558,
+      3863,
       3879,
       3904,
       3923,
       3983,
       3984,
+      4019,
       4045,
       4050,
       4067,
@@ -687,6 +686,7 @@
       4292,
       4442,
       4454,
+      4510,
       4536,
       4544,
       4561,
@@ -848,5 +848,277 @@
       5096
     ]
   },
-  "notes": "A/B1 excluded from published catalog and chunks, source archives retained. C and B2 fixed expressions supplemental; B2 lexical and uncertain cards remain searchable, pending excluded from default session. D retained. Classification is editorial, not dictionary verification."
+  "notes": "A/B1 excluded from published catalog and chunks; source archives retained. C and B2 fixed expressions supplemental. B2: 54 lexicalized senses with meaning-focused display, 66 supplemental, 112 pending after individual example/known-meaning checks of the initial 62. Pending excluded from default session. D retained. Original meaning and pattern remain searchable; no new dictionary verification claimed.",
+  "focus": {
+    "51": {
+      "pos": "noun",
+      "meaning_ja": "同類・同種の人や物",
+      "pattern": "the likes of"
+    },
+    "106": {
+      "pos": "verb",
+      "meaning_ja": "示唆する、（証拠などが）〜を示す",
+      "pattern": "point to"
+    },
+    "188": {
+      "pos": "verb",
+      "meaning_ja": "〜するのを防ぐ",
+      "pattern": "keep A from doing"
+    },
+    "191": {
+      "pos": "phrasal verb",
+      "meaning_ja": "提案する、提示する",
+      "pattern": "put forward"
+    },
+    "218": {
+      "pos": "verb",
+      "meaning_ja": "根拠を置く、〜に基づかせる",
+      "pattern": "base A on B"
+    },
+    "233": {
+      "pos": "verb",
+      "meaning_ja": "道理を説いて説得する",
+      "pattern": "reason with"
+    },
+    "245": {
+      "pos": "verb",
+      "meaning_ja": "味方をする、支持する",
+      "pattern": "side with"
+    },
+    "251": {
+      "pos": "verb",
+      "meaning_ja": "焦点を当てる、中心とする",
+      "pattern": "center on"
+    },
+    "255": {
+      "pos": "noun",
+      "meaning_ja": "法的措置、訴訟",
+      "pattern": "legal action"
+    },
+    "283": {
+      "pos": "verb",
+      "meaning_ja": "しだいに〜するようになる",
+      "pattern": "grow to do"
+    },
+    "304": {
+      "pos": "verb",
+      "meaning_ja": "〜したいと思う",
+      "pattern": "care to do"
+    },
+    "328": {
+      "pos": "verb",
+      "meaning_ja": "〜を手本にして作る",
+      "pattern": "model A on/after B"
+    },
+    "369": {
+      "pos": "verb",
+      "meaning_ja": "同一視する",
+      "pattern": "identify A with B"
+    },
+    "404": {
+      "pos": "adjective",
+      "meaning_ja": "なじみがない、経験の範囲外である",
+      "pattern": "foreign to"
+    },
+    "446": {
+      "pos": "verb",
+      "meaning_ja": "人をある状態に追い込む",
+      "pattern": "reduce A to B"
+    },
+    "507": {
+      "pos": "verb",
+      "meaning_ja": "根拠・前提として依拠する",
+      "pattern": "rest on"
+    },
+    "537": {
+      "pos": "verb",
+      "meaning_ja": "委員会などの委員を務める",
+      "pattern": "sit on"
+    },
+    "582": {
+      "pos": "verb",
+      "meaning_ja": "振り返り、熟考する",
+      "pattern": "reflect on"
+    },
+    "590": {
+      "pos": "verb",
+      "meaning_ja": "問題の本質・原因がある",
+      "pattern": "lie in"
+    },
+    "593": {
+      "pos": "noun",
+      "meaning_ja": "ほかに手段がない場合の最終手段",
+      "pattern": "as a last resort"
+    },
+    "594": {
+      "pos": "verb",
+      "meaning_ja": "ほかに方法がなく、不本意な手段に頼る",
+      "pattern": "resort to"
+    },
+    "608": {
+      "pos": "noun",
+      "meaning_ja": "不利でも快く応じる人、潔い人",
+      "pattern": "a good sport"
+    },
+    "685": {
+      "pos": "verb",
+      "meaning_ja": "約束・期待された結果を実現する",
+      "pattern": "deliver on"
+    },
+    "791": {
+      "pos": "verb",
+      "meaning_ja": "ほとんど〜に近い、〜と言ってよいほどだ",
+      "pattern": "border on"
+    },
+    "844": {
+      "pos": "verb",
+      "meaning_ja": "話題に軽く言及する",
+      "pattern": "touch on"
+    },
+    "875": {
+      "pos": "noun",
+      "meaning_ja": "資格、役割、立場",
+      "pattern": "in one's capacity as"
+    },
+    "920": {
+      "pos": "verb",
+      "meaning_ja": "取り違える、誤認する",
+      "pattern": "mistake A for B"
+    },
+    "921": {
+      "pos": "verb",
+      "meaning_ja": "事実を誇張する",
+      "pattern": "stretch the truth"
+    },
+    "935": {
+      "pos": "verb",
+      "meaning_ja": "結果や問題の一因となる",
+      "pattern": "contribute to"
+    },
+    "948": {
+      "pos": "noun",
+      "meaning_ja": "非常に豊富な量",
+      "pattern": "a wealth of"
+    },
+    "1087": {
+      "pos": "verb",
+      "meaning_ja": "固く決意する",
+      "pattern": "resolve to do"
+    },
+    "1208": {
+      "pos": "verb",
+      "meaning_ja": "副専攻する",
+      "pattern": "minor in"
+    },
+    "1216": {
+      "pos": "verb",
+      "meaning_ja": "（体や心が）ひりひり痛む",
+      "pattern": "smart from/under"
+    },
+    "1594": {
+      "pos": "adjective",
+      "meaning_ja": "必ず〜する、〜するに違いない",
+      "pattern": "be bound to do"
+    },
+    "2164": {
+      "pos": "verb",
+      "meaning_ja": "飽きる、うんざりする",
+      "pattern": "tire of"
+    },
+    "2182": {
+      "pos": "adjective",
+      "meaning_ja": "夢中である、大好きである",
+      "pattern": "be crazy about"
+    },
+    "2209": {
+      "pos": "verb",
+      "meaning_ja": "起因する、生じる",
+      "pattern": "stem from"
+    },
+    "2526": {
+      "pos": "verb",
+      "meaning_ja": "粉末などを薄く振りかける",
+      "pattern": "dust A with B"
+    },
+    "2569": {
+      "pos": "verb",
+      "meaning_ja": "計画・新事業などに着手する",
+      "pattern": "embark on/upon"
+    },
+    "2570": {
+      "pos": "verb",
+      "meaning_ja": "機会を生かして利益・成果を得る",
+      "pattern": "capitalize on"
+    },
+    "2599": {
+      "pos": "verb",
+      "meaning_ja": "賞賛・金銭などを惜しみなく注ぐ",
+      "pattern": "lavish A on B"
+    },
+    "2623": {
+      "pos": "noun",
+      "meaning_ja": "関係、関連性",
+      "pattern": "have a bearing on"
+    },
+    "2663": {
+      "pos": "verb",
+      "meaning_ja": "強く渇望する",
+      "pattern": "hunger for"
+    },
+    "3023": {
+      "pos": "noun",
+      "meaning_ja": "難点、問題",
+      "pattern": "there's the rub"
+    },
+    "3109": {
+      "pos": "noun",
+      "meaning_ja": "問題への対処方法、方針",
+      "pattern": "change tack"
+    },
+    "3173": {
+      "pos": "adjective",
+      "meaning_ja": "ある資質・考えを全く欠く",
+      "pattern": "bankrupt of"
+    },
+    "3180": {
+      "pos": "noun",
+      "meaning_ja": "装い、名目",
+      "pattern": "under the guise of"
+    },
+    "3600": {
+      "pos": "noun",
+      "meaning_ja": "誇りとして掲げる証し",
+      "pattern": "a badge of honor"
+    },
+    "3950": {
+      "pos": "verb",
+      "meaning_ja": "起因する、生まれる",
+      "pattern": "spring from（sprang は過去形）"
+    },
+    "3956": {
+      "pos": "verb",
+      "meaning_ja": "大量で難しい情報を苦労して読み進める",
+      "pattern": "wade through"
+    },
+    "4051": {
+      "pos": "verb",
+      "meaning_ja": "好ましくないと考える",
+      "pattern": "frown on/upon"
+    },
+    "4450": {
+      "pos": "verb",
+      "meaning_ja": "切望する、恋しく思う",
+      "pattern": "ache for"
+    },
+    "4923": {
+      "pos": "noun",
+      "meaning_ja": "期待されるもの一式、全部",
+      "pattern": "the works"
+    },
+    "4983": {
+      "pos": "verb",
+      "meaning_ja": "長々と思い巡らす、こだわる",
+      "pattern": "dwell on（dwelt は過去形）"
+    }
+  }
 }

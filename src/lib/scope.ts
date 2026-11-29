@@ -18,7 +18,9 @@ export const collectionLabel=(c:Collection|undefined)=>c==='expressions'?'熟語
 export function applyScope(cards:CardSummary[]):CardSummary[]{
   return cards.flatMap(c=>{
     const collection=scopeCollection(c.global_order);
-    return collection?[{...c,collection,scope_class:groupByOrder.get(c.global_order)||'unclassified'}]:[];
+    const focus=(policy.focus as Record<string,{pos:string;meaning_ja:string;pattern:string}>)[String(c.global_order)];
+    const revised=focus?{pos:focus.pos,hidden_meaning_ja:focus.meaning_ja,lexical_context_ja:c.lexical_context_ja??c.hidden_meaning_ja,lexical_pattern:focus.pattern}:{};
+    return collection?[{...c,...revised,collection,scope_class:groupByOrder.get(c.global_order)||'unclassified'}]:[];
   });
 }
 export const mainVocabulary=(cards:CardSummary[])=>cards.filter(c=>!c.collection||c.collection==='vocabulary');
