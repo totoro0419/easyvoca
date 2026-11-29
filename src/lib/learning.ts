@@ -8,6 +8,24 @@ export function startSession(items:CardSummary[],offset:number,now=new Date()):S
   const ids=Array.from({length:Math.min(20,items.length)},(_,i)=>items[(start+i)%items.length].candidate_id);
   return {ids,startOffset:start,cursor:0,finished:false,startedAt:now.toISOString()};
 }
+// IDs are stable even when editorial filtering changes the sequential study pool.
+export function reconcileStudyProgress(p:Progress,items:CardSummary[]):Progress {
+  const s=p.activeSession;
+  if(!s||!items.length)return p;
+  const lookup=new Map(items.map((c,i)=>[c.candidate_id,i]));
+  const ids=s.ids.filter(id=>lookup.has(id));
+  if(!ids.length){
+    const target=s.startOffset+s.ids.length+1;
+    const i=items.findIndex(c=>c.global_order>=target);
+    return {...p,activeSession:null,nextOffset:i<0?0:i};
+  }
+  const startOffset=lookup.get(ids[0])!;
+  const cursor=s.finished?ids.length:s.ids.slice(0,s.cursor).filter(id=>lookup.has(id)).length;
+  const finished=s.finished||cursor>=ids.length;
+  const nextOffset=finished?(lookup.get(ids[ids.length-1])!+1)%items.length:p.nextOffset;
+  if(ids.length===s.ids.length&&startOffset===s.startOffset&&cursor===s.cursor&&finished===s.finished&&nextOffset===p.nextOffset)return p;
+  return {...p,nextOffset,activeSession:{...s,ids,startOffset,cursor,finished}};
+}
 export function nextCursor(session:Session,direction:1|-1) {
   if (session.finished) return session.cursor;
   return Math.max(0,Math.min(session.ids.length,session.cursor+direction));

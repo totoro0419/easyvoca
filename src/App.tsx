@@ -4,9 +4,10 @@ import Diagram from './components/Diagram';
 import SwipeReader from './components/SwipeReader';
 import {loadCatalog,loadMeta,getCard} from './lib/data';
 import {downloadOffline,inspectOffline,subscribeOffline,getOfflineStatus} from './lib/offline';
-import {emptyProgress,startSession,finishSession,searchCards,makeChoices,reviewResult,dueSummaries,localDay} from './lib/learning';
+import {emptyProgress,startSession,finishSession,searchCards,makeChoices,reviewResult,dueSummaries,localDay,reconcileStudyProgress} from './lib/learning';
 import {readProgress,writeProgress} from './lib/storage';
-import type {CardSummary,ContentCard,ContentMeta,Progress,Tab} from './lib/types';
+import {mainVocabulary,collectionLabel,scopeCounts} from './lib/scope';
+import type {CardSummary,ContentCard,ContentMeta,Progress,Tab,Collection} from './lib/types';
 
 const navTabs: {id:Tab;name:string;Icon:typeof Home}[]=[
   {id:'home',name:'ホーム',Icon:Home},{id:'study',name:'学習',Icon:BookOpen},
@@ -119,14 +120,24 @@ export default function App(){
     setCatalog(data);
     return data;
   },[catalog]);
+  useEffect(()=>{
+    if(!catalog||!progress)return;
+    const list=mainVocabulary(catalog);
+    commit(p=>{
+      const updated=reconcileStudyProgress(p,list);
+      if(tab==='study'&&!browseIds&&!updated.activeSession&&list.length)
+        return {...updated,activeSession:startSession(list,updated.nextOffset)};
+      return updated;
+    });
+  },[catalog,progress,tab,browseIds,commit]);
   const startLearning=useCallback(async()=>{
     try{
-      const list=await ensureCatalog();
+      const list=mainVocabulary(await ensureCatalog());
       setBrowseIds(null);
-      const p=progressRef.current;
-      if(!p.activeSession||p.activeSession.finished){
-        commit(prev=>({...prev,activeSession:startSession(list,prev.nextOffset)}));
-      }
+      commit(prev=>{
+        const p=reconcileStudyProgress(prev,list);
+        return !p.activeSession||p.activeSession.finished?{...p,activeSession:startSession(list,p.nextOffset)}:p;
+      });
       route('study');
     }catch(e){setUiError('学習を開始できません: '+String(e));}
   },[ensureCatalog,route,commit]);
@@ -152,11 +163,11 @@ export default function App(){
       const newCursor=Math.max(0,Math.min(s.ids.length,s.cursor+direction));
       if(newCursor===s.cursor)return p;
       const n={...p,activeSession:{...s,cursor:newCursor}};
-      return newCursor===s.ids.length?finishSession(n,meta?.count??5111):n;
+      return newCursor===s.ids.length?finishSession(n,catalog?mainVocabulary(catalog).length:(meta?.mainCount??scopeCounts.vocabulary)):n;
     });
-  },[browseIds,commit,meta]);
+  },[browseIds,commit,meta,catalog]);
   const finishAndContinue=useCallback(async()=>{
-    try{const list=await ensureCatalog();commit(p=>({...p,activeSession:startSession(list,p.nextOffset)}));setBrowseIds(null);route('study');}
+    try{const list=mainVocabulary(await ensureCatalog());commit(p=>{const next=reconcileStudyProgress(p,list);return {...next,activeSession:startSession(list,next.nextOffset)};});setBrowseIds(null);route('study');}
     catch(e){setUiError(String(e));}
   },[ensureCatalog,commit,route]);
   const studyExit=()=>{route(browseIds?browseOrigin:'home');setBrowseIds(null);};
@@ -201,15 +212,15 @@ function HomeView({p,meta,onStudy,onReview,onOpen}:{p:Progress;meta:ContentMeta|
       {ongoing&&s?<div className="session-progress"><div className="session-progress-top"><span>進行中のセッション</span><strong>{Math.min(s.cursor+1,s.ids.length)} / {s.ids.length}</strong></div><div className="progress-track"><div style={{width:Math.min(100,(s.cursor+1)/s.ids.length*100)+'%'}}/></div></div>:completed?<p className="completion-hint"><Check size={16}/>前のセッションが完了しました。次の20件へ進めます。</p>:null}
     </section>
     <section className="stats-section" aria-label="学習状況"><div className="section-heading"><h2>学習の記録</h2><span>少しずつ、確実に。</span></div><div className="stats-row"><div><strong>{today.toLocaleString('ja-JP')}</strong><span>今日の閲覧</span></div><div><strong>{viewed.length.toLocaleString('ja-JP')}</strong><span>累計閲覧</span></div><div><strong>{Object.keys(p.reviews).length.toLocaleString('ja-JP')}</strong><span>復習した語義</span></div></div><p className="subtle-note">※ 閲覧数は暗記できた単語数ではありません。{due>0?' 復習予定 '+due+' 件。':''}</p></section>
-    <section className="picks-section"><div className="section-heading"><h2>単語を見つける</h2><span>{meta?meta.count.toLocaleString('ja-JP')+'の語義から':'教材を読み込み中'}</span></div><div className="pick-list">{meta?.featured.map(item=><button className="pick-item" onClick={()=>onOpen(item.candidate_id)} key={item.candidate_id}><div><strong>{item.word}</strong><p>{item.hidden_meaning_ja}</p></div><ChevronRight size={19}/></button>)}</div></section>
+    <section className="picks-section"><div className="section-heading"><h2>単語を見つける</h2><span>{meta?(meta.mainCount??scopeCounts.vocabulary).toLocaleString('ja-JP')+'の単語別義から':'教材を読み込み中'}</span></div><div className="pick-list">{meta?.featured.map(item=><button className="pick-item" onClick={()=>onOpen(item.candidate_id)} key={item.candidate_id}><div><strong>{item.word}</strong><p>{item.hidden_meaning_ja}</p></div><ChevronRight size={19}/></button>)}</div></section>
   </div>;
 }
 
 function CardBody({card,preview=false}:{card:ContentCard;preview?:boolean}){
   return <article className="vocab-content">
-    <div className="vocab-head"><h1>{card.word}</h1><div className="pronunciation"><span>{card.pos}</span>{(card.pronunciation_ipa||card.pronunciation)&&<span>{card.pronunciation_ipa||card.pronunciation}</span>}</div></div>
-    {card.status==='hold'&&<p className="inline-error">この教材は元データで「要確認」とされています。語義・例文は未確定です。</p>}
-    <div className="meaning-block"><p className="known-meaning"><span>よく知られている意味</span>{card.known_meaning_ja}</p><div className="hidden-meaning"><span>見落としやすい意味</span><h2>{card.hidden_meaning_ja}</h2></div></div>
+    <div className="vocab-head"><h1>{card.word}</h1><div className="pronunciation"><span>{card.pos}</span>{card.collection&&card.collection!=='vocabulary'&&<span>{collectionLabel(card.collection)}</span>}{(card.pronunciation_ipa||card.pronunciation)&&<span>{card.pronunciation_ipa||card.pronunciation}</span>}</div></div>
+    {card.collection==='review'&&<p className="subtle-note">語義の独立性を再確認中の教材です。通常の学習対象には含まれません。</p>}{card.status==='hold'&&<p className="inline-error">この教材は元データで「要確認」とされています。語義・例文は未確定です。</p>}
+    <div className="meaning-block"><p className="known-meaning"><span>よく知られている意味</span>{card.known_meaning_ja}</p><div className="hidden-meaning"><span>{card.scope_class==='review_lexical'?'単語固有の別義':'見落としやすい意味'}</span><h2>{card.hidden_meaning_ja}</h2></div></div>
     <section className="content-section"><h3>例文</h3>{card.example_en?<p className="english-example">{card.example_en}</p>:<p className="subtle-note">英語例文は原データに収録されていません。</p>}{card.example_ja&&<p className="japanese-example">{card.example_ja}</p>}</section>
     <section className="content-section"><h3>コアイメージ</h3><p className="explanation">{card.core_image_explanation_ja}</p>
       <Diagram source={card.diagram_svg} cardId={card.candidate_id} alt={card.diagram_alt||card.word+"のコアイメージ"} preview={preview}/>
@@ -290,21 +301,23 @@ const SearchViewStable=memo(SearchView);
 function SearchView({catalog,p,onOpen}:{catalog:CardSummary[];p:Progress;onOpen:(ids:string[],index:number)=>void}){
   const [query,setQuery]=useState('');
   const [pos,setPos]=useState('');
+  const [collection,setCollection]=useState<Collection|'all'>('vocabulary');
   const [favorite,setFavorite]=useState(false);
   const [unread,setUnread]=useState(false);
   const [visible,setVisible]=useState(60);
   const deferred=useDeferredValue(query);
-  const parts=useMemo(()=>Array.from(new Set(catalog.map(s=>s.pos))).sort(),[catalog]);
-  const results=useMemo(()=>searchCards(catalog,deferred,pos,favorite,unread,p),[catalog,deferred,pos,favorite,unread,p]);
-  useEffect(()=>{setVisible(60);},[deferred,pos,favorite,unread]);
+  const pool=useMemo(()=>collection==='all'?catalog:catalog.filter(c=>(c.collection??'vocabulary')===collection),[catalog,collection]);
+  const parts=useMemo(()=>Array.from(new Set(pool.map(s=>s.pos))).sort(),[pool]);
+  const results=useMemo(()=>searchCards(pool,deferred,pos,favorite,unread,p),[pool,deferred,pos,favorite,unread,p]);
+  useEffect(()=>{setVisible(60);},[deferred,pos,favorite,unread,collection]);
   const ids=useMemo(()=>results.map(s=>s.candidate_id),[results]);
   const viewed=new Set(Object.keys(p.viewed));
   const favs=new Set(p.favorites);
   return <div className="standard-view search-view"><div className="page-intro"><p className="tiny-label">EXPLORE</p><h1>単語を探す</h1><p>見落としがちな意味を、まとめて検索。</p></div>
     <label className="search-box"><Search size={21}/><input type="search" placeholder="英単語・日本語の意味で検索" value={query} onChange={e=>setQuery(e.target.value)} aria-label="単語や日本語の意味で検索"/>{query&&<button aria-label="検索を消去" onClick={()=>setQuery('')}><X size={17}/></button>}</label>
-    <div className="filter-strip"><label className="part-select"><SlidersHorizontal size={16}/><select aria-label="品詞で絞り込み" value={pos} onChange={e=>setPos(e.target.value)}><option value="">すべての品詞</option>{parts.map(x=><option key={x} value={x}>{x}</option>)}</select></label><label className="check-filter"><input type="checkbox" checked={favorite} onChange={e=>setFavorite(e.target.checked)}/>お気に入り</label><label className="check-filter"><input type="checkbox" checked={unread} onChange={e=>setUnread(e.target.checked)}/>未閲覧</label></div>
+    <div className="filter-strip"><label className="part-select"><select aria-label="教材の種類" value={collection} onChange={e=>{setCollection(e.target.value as Collection|'all');setPos('');}}><option value="vocabulary">単語の別義</option><option value="expressions">熟語・連語（別枠）</option><option value="review">語義再確認中</option><option value="all">すべての教材</option></select></label><label className="part-select"><SlidersHorizontal size={16}/><select aria-label="品詞で絞り込み" value={pos} onChange={e=>setPos(e.target.value)}><option value="">すべての品詞</option>{parts.map(x=><option key={x} value={x}>{x}</option>)}</select></label><label className="check-filter"><input type="checkbox" checked={favorite} onChange={e=>setFavorite(e.target.checked)}/>お気に入り</label><label className="check-filter"><input type="checkbox" checked={unread} onChange={e=>setUnread(e.target.checked)}/>未閲覧</label></div>
     <div className="list-heading"><span>{results.length.toLocaleString('ja-JP')} 件の語義</span><span>タップして詳しく見る</span></div>
-    <div className="search-results">{results.slice(0,visible).map((item,i)=><button className="result-item" key={item.candidate_id} onClick={()=>onOpen(ids,i)}><div className="result-top"><strong>{item.word}</strong><span>{item.pos}</span>{item.status==='hold'&&<span className="status-hold">要確認</span>}{favs.has(item.candidate_id)&&<Heart size={14} fill="currentColor" className="result-heart"/>}{viewed.has(item.candidate_id)&&<Check size={14} className="seen-icon"/>}</div><p>{item.hidden_meaning_ja}</p><ChevronRight size={18} className="result-chevron"/></button>)}</div>
+    <div className="search-results">{results.slice(0,visible).map((item,i)=><button className="result-item" key={item.candidate_id} onClick={()=>onOpen(ids,i)}><div className="result-top"><strong>{item.word}</strong><span>{item.pos}</span>{item.collection&&item.collection!=='vocabulary'&&<span>{collectionLabel(item.collection)}</span>}{item.status==='hold'&&<span className="status-hold">要確認</span>}{favs.has(item.candidate_id)&&<Heart size={14} fill="currentColor" className="result-heart"/>}{viewed.has(item.candidate_id)&&<Check size={14} className="seen-icon"/>}</div><p>{item.hidden_meaning_ja}</p><ChevronRight size={18} className="result-chevron"/></button>)}</div>
     {!results.length&&<div className="empty-state"><Search size={32}/><h2>一致する語義がありません</h2><p>キーワードや絞り込みを変更してください。</p></div>}
     {results.length>visible&&<button className="load-more" onClick={()=>setVisible(n=>n+60)}>さらに表示 ({(results.length-visible).toLocaleString('ja-JP')} 件)</button>}
   </div>;
@@ -313,18 +326,21 @@ function SearchView({catalog,p,onOpen}:{catalog:CardSummary[];p:Progress;onOpen:
 function ReviewView({catalog,p,onAnswer,onStart,onOpen}:{catalog:CardSummary[];p:Progress;onAnswer:(id:string,correct:boolean)=>void;onStart:()=>void;onOpen:(ids:string[],i:number)=>void}){
   const [queue,setQueue]=useState<string[]|null>(null);
   const [answer,setAnswer]=useState<string|null>(null);
-  const due=useMemo(()=>dueSummaries(catalog,p),[catalog,p]);
+  const [collection,setCollection]=useState<Collection>('vocabulary');
+  const pool=useMemo(()=>catalog.filter(c=>(c.collection??'vocabulary')===collection),[catalog,collection]);
+  const due=useMemo(()=>dueSummaries(pool,p),[pool,p]);
   useEffect(()=>{setQueue(q=>q===null?due.map(s=>s.candidate_id):q);},[due]);
   const lookup=useMemo(()=>new Map(catalog.map(s=>[s.candidate_id,s])),[catalog]);
   const target=lookup.get(queue?.[0]??'');
   const [questionExample,setQuestionExample]=useState<string|null>(null);
   useEffect(()=>{let live=true;setQuestionExample(null);if(target)void getCard(target).then(c=>{if(live)setQuestionExample(c.example_en||null);}).catch(()=>undefined);return()=>{live=false;};},[target]);
-  const options=useMemo(()=>target?makeChoices(target,catalog):[],[target,catalog]);
+  const options=useMemo(()=>target?makeChoices(target,pool):[],[target,pool]);
   const resolved=options.find(o=>o.id===answer);
   const next=()=>{setQueue(q=>q?.slice(1)??[]);setAnswer(null);};
   const choose=(id:string)=>{if(answer||!target)return;setAnswer(id);onAnswer(target.candidate_id,id===target.candidate_id);};
   const hadViewed=Object.keys(p.viewed).length>0;
   return <div className="standard-view review-view"><div className="page-intro"><p className="tiny-label">RECALL & RETAIN</p><h1>意味を確かめる</h1><p>4択で記憶を確認し、結果に応じて次の復習を決めます。</p></div>
+    <div className="filter-strip"><label className="part-select"><select aria-label="復習する教材の種類" value={collection} onChange={e=>{setCollection(e.target.value as Collection);setAnswer(null);setQueue(null);}}><option value="vocabulary">単語の別義</option><option value="expressions">熟語・連語（別枠）</option><option value="review">語義再確認中</option></select></label></div>
     {queue===null?<Spinner/>:!target?<div className="review-empty"><div className="complete-circle"><Check size={29}/></div><h2>{hadViewed?'いま復習する問題はありません':'まずは単語を読んでみましょう'}</h2><p>{hadViewed?'次の復習予定が来ると、ここに問題が表示されます。':'学習した語義が、4択の復習問題になります。'}</p><button className="primary-button" onClick={onStart}>学習する<ArrowRight size={18}/></button></div>:
     <div className="quiz"><div className="quiz-top"><span>復習問題</span><strong>残り {queue.length} 件</strong></div><div className="quiz-word"><h2>{target.word}</h2><span>{target.pos}</span></div><p className="quiz-instruction">この語義の「見落としやすい意味」は？</p>{questionExample&&<p className="quiz-context">{questionExample}</p>}<div className="quiz-options">{options.map((o,i)=>{const state=answer?(o.correct?'correct':o.id===answer?'wrong':'muted'):'';return <button key={o.id} disabled={Boolean(answer)} className={'quiz-option '+state} onClick={()=>choose(o.id)}><span className="option-letter">{String.fromCharCode(65+i)}</span><span>{o.label}</span>{answer&&o.correct&&<Check size={20}/>}</button>;})}</div>
     {answer&&<div className={'quiz-feedback '+(resolved?.correct?'ok':'ng')} role="status"><strong>{resolved?.correct?'正解です。':'もう一度確認しましょう。'}</strong><p>正解：{target.hidden_meaning_ja}</p><div className="quiz-feedback-actions"><button className="text-button" onClick={()=>onOpen([target.candidate_id],0)}>教材を読む</button><button className="primary-button" onClick={next}>次の問題へ<ArrowRight size={18}/></button></div></div>}</div>}
@@ -350,7 +366,7 @@ function SettingsSheet({meta,p,onClose,canInstall,onInstall}:{meta:ContentMeta;p
       <div className="settings-group">
         <div className="setting-row"><div><strong>オフライン教材</strong><p>{ready?'オフライン利用可能':working?'保存中':'保存状況'} · {done} / {total} ファイル検証済み</p></div><Download size={22}/></div>
         <div className="progress-track" role="progressbar" aria-label="教材の保存状況" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><div style={{width:100*done/total+'%'}}/></div>
-        <p className="subtle-note">{ready?'全5,111件の教材とアプリ本体を保存・確認済みです。通信なしでも利用できます。':'初回はアプリを使いながら自動保存します。途中で通信が切れても、再接続後に続きから保存します。'}</p>
+        <p className="subtle-note">{ready?'全'+meta.count.toLocaleString('ja-JP')+'件の教材データとアプリ本体を保存・確認済みです。通信なしでも利用できます。':'初回はアプリを使いながら自動保存します。途中で通信が切れても、再接続後に続きから保存します。'}</p>
         <button className="secondary-button settings-download" onClick={download} disabled={working||ready}>
           {ready?'全教材を保存済み':working?'保存中…':offline.error?'保存を再試行':'すべての教材を端末に保存'}<Download size={18}/>
         </button>

@@ -27,7 +27,7 @@ test.describe('touch motion on Android-sized viewport',()=>{
     await touch(page,310,y,-150,0,12,20);
     await expect(page.locator('.reading-scroll')).toHaveAttribute('data-card-id',/ev-/);
     await expect(page.locator('.study-position strong')).toContainText(/2\s*\/\s*20/);
-    await expect(page.locator('.reading-page .vocab-head h1')).toHaveText('be');
+    await expect(page.locator('.reading-page .vocab-head h1')).toHaveText('will');
     await touch(page,285,y,-39,1,12,26);
     await expect(page.locator('.study-position strong')).toContainText(/2\s*\/\s*20/);
     await expect.poll(()=>page.locator('.swipe-track').evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m41)).toBe(0);
