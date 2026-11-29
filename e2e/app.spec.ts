@@ -5,7 +5,7 @@ test('ホームから学習、矢印キー、進捗保存と再起動後の再�
   await expect(page.getByRole('heading',{name:/英単語の、/})).toBeVisible();
   await page.screenshot({path:'test-results/desktop-home.png',fullPage:true});
   await page.getByRole('button',{name:'学習を始める'}).click();
-  await expect(page.locator('.reading-page .vocab-head h1')).toHaveText('the');
+  await expect(page.locator('.reading-page .vocab-head h1')).toHaveText('do');
   await page.screenshot({path:'test-results/desktop-study.png'});
   await expect(page.locator('.study-position strong')).toContainText(/1\s*\/\s*20/);
   await page.keyboard.press('ArrowRight');
@@ -25,7 +25,7 @@ test('検索、別語義の閲覧、復習の4択と結果保存',async({page})=
   await page.goto('/easyvoca/');
   await page.getByRole('button',{name:'検索',exact:true}).click();
   const search=page.getByRole('searchbox',{name:'単語や日本語の意味で検索'});
-  await search.fill('the');
+  await search.fill('address');
   await expect(page.locator('.result-item').first()).toBeVisible();
   await page.locator('.result-item').first().click();
   await expect(page.locator('.reading-page .vocab-head h1')).toBeVisible();

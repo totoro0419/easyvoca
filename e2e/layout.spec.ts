@@ -5,7 +5,8 @@ async function chooseExamples(page:Page):Promise<Sample[]>{
   return page.evaluate(async()=>{
     type Card={candidate_id:string;word:string;hidden_meaning_ja:string;example_en:string;core_image_explanation_ja:string;usage_notes?:string[]|string};
     const cards:Card[]=[];
-    for(let n=0;n<26;n++){
+    const meta=await (await fetch('/easyvoca/generated/meta.json')).json();
+    for(let n=0;n<meta.chunks;n++){
       const r=await fetch('/easyvoca/generated/chunks/chunk-'+String(n).padStart(3,'0')+'.json');
       cards.push(...await r.json() as Card[]);
     }
@@ -29,6 +30,7 @@ async function chooseExamples(page:Page):Promise<Sample[]>{
 async function openSample(page:Page,sample:Sample){
   await page.getByRole('button',{name:'検索',exact:true}).click();
   const search=page.getByRole('searchbox',{name:'単語や日本語の意味で検索'});
+  await page.getByRole('combobox',{name:'教材の種類'}).selectOption('all');
   await search.fill(sample.word);
   const result=page.locator('.result-item').filter({hasText:sample.hidden_meaning_ja}).first();
   await expect(result).toBeVisible({timeout:12000});

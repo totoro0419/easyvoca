@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('自動保存完了後、5,111件・図・検索・復習・記録がオフラインで動作する',async({page,context})=>{
+test('自動保存完了後、4,888件・図・検索・復習・記録がオフラインで動作する',async({page,context})=>{
   test.setTimeout(165000);
   await page.goto('/easyvoca/');
   await expect(page.getByRole('heading',{name:/英単語の、/})).toBeVisible();
@@ -14,26 +14,26 @@ test('自動保存完了後、5,111件・図・検索・復習・記録がオフ
     const meta=JSON.parse(localStorage.getItem('easyvoca.offline.complete.v2')||'null');
     if(!meta)return {count:0,chunks:0,total:0};
     const cache=await caches.open('easyvoca-offline-'+meta.version);
-    const catalog=await (await cache.match('/easyvoca/generated/catalog.json'))!.json() as {candidate_id:string;word:string;hidden_meaning_ja:string}[];
+    const catalog=await (await cache.match('/easyvoca/generated/catalog.json'))!.json() as {candidate_id:string;word:string;hidden_meaning_ja:string;global_order:number;collection?:string}[];
     let count=0;
     for(let i=0;i<meta.chunks;i++){
       const url='/easyvoca/generated/chunks/chunk-'+String(i).padStart(3,'0')+'.json';
       const response=await cache.match(url);
       if(!response)throw new Error('Missing chunk '+i);
       const rows=await response.json() as {candidate_id:string;diagram_svg:string;global_order:number}[];
-      for(const row of rows){if(row.candidate_id!==catalog[count]?.candidate_id||row.global_order!==count+1||!row.diagram_svg?.includes('<svg'))throw new Error('SVG identity error '+count);count++;}
+      for(const row of rows){if(row.candidate_id!==catalog[count]?.candidate_id||row.global_order!==catalog[count]?.global_order||!row.diagram_svg?.includes('<svg'))throw new Error('SVG identity error '+count);count++;}
     }
     return {count,chunks:meta.chunks,total:catalog.length,
-      samples:[catalog[0],catalog[Math.floor(catalog.length/2)],catalog[catalog.length-1]]};
+      samples:(()=>{const main=catalog.filter(c=>c.collection==='vocabulary');return [main[0],main[Math.floor(main.length/2)],main[main.length-1]];})()};
   });
-  expect(verified.count).toBe(5111);
-  expect(verified.total).toBe(5111);
-  expect(verified.chunks).toBe(26);
+  expect(verified.count).toBe(4888);
+  expect(verified.total).toBe(4888);
+  expect(verified.chunks).toBe(25);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading',{name:/英単語の、/})).toBeVisible({timeout:20000});
   await page.getByRole('button',{name:'学習を始める'}).click();
-  await expect(page.locator('.reading-page .vocab-head h1')).toHaveText('the');
+  await expect(page.locator('.reading-page .vocab-head h1')).toHaveText('do');
   await expect(page.locator('.reading-page .svg-diagram-image')).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.study-position strong')).toContainText(/2\s*\/\s*20/);

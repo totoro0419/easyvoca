@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { dueSummaries, emptyProgress, finishSession, makeChoices, nextCursor, reviewResult, searchCards, startSession } from './learning';
+import { dueSummaries, emptyProgress, finishSession, makeChoices, nextCursor, reviewResult, searchCards, startSession, reconcileStudyProgress } from './learning';
 import type { CardSummary } from './types';
 const cards:CardSummary[]=Array.from({length:50},(_,i)=>({
  candidate_id:'id'+i,global_order:i+1,word:'word'+i,pos:'noun',hidden_meaning_ja:'特別な意味'+i,known_meaning_ja:'普通の意味'+i,chunk:Math.floor(i/20)
@@ -35,5 +35,13 @@ describe('学習モデル',()=>{
    expect(choices.length).toBe(4);
    expect(choices.filter(c=>c.correct).length).toBe(1);
    expect(new Set(choices.map(c=>c.id)).size).toBe(4);
+ });
+});
+
+describe('語義範囲改訂',()=>{
+ it('除外済みのセッションIDを外して残る学習位置と記録を維持する',()=>{
+  const p=emptyProgress();p.activeSession={...startSession(cards,0),cursor:5};p.viewed.id0='2026-11-22';p.favorites=['id4'];
+  const next=reconcileStudyProgress(p,cards.filter(c=>!['id0','id3','id7'].includes(c.candidate_id)));
+  expect(next.activeSession?.ids).not.toContain('id0');expect(next.activeSession?.cursor).toBe(3);expect(next.activeSession?.ids[3]).toBe('id5');expect(next.viewed).toEqual(p.viewed);expect(next.favorites).toEqual(p.favorites);
  });
 });

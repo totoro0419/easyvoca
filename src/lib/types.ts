@@ -1,4 +1,9 @@
+export type Collection = 'vocabulary' | 'expressions' | 'review';
 export interface CardSummary {
+  collection?: Collection;
+  scope_class?: string;
+  lexical_context_ja?: string;
+  lexical_pattern?: string;
   candidate_id: string;
   global_order: number;
   word: string;
@@ -9,6 +14,10 @@ export interface CardSummary {
   status?: string;
 }
 export interface ContentCard {
+  collection?: Collection;
+  scope_class?: string;
+  lexical_context_ja?: string;
+  lexical_pattern?: string;
   candidate_id: string;
   global_order: number;
   index: number;
@@ -32,6 +41,11 @@ export interface ContentMeta {
   version: string;
   offlineFiles: {path:string;bytes:number;sha256:string}[];
   count: number;
+  sourceCount?: number;
+  excludedCount?: number;
+  mainCount?: number;
+  expressionCount?: number;
+  reviewCount?: number;
   batches: number;
   chunks: number;
   chunkSize: number;
