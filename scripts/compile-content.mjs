@@ -11,7 +11,7 @@ for (let i = 0; i < 64; i++) {
   if (names[i] !== 'batch_' + String(i + 1).padStart(3, '0') + '.jsonl')
     throw new Error('教材バッチが欠落: ' + (i + 1));
 }
-const cards = [];
+let cards = [];
 const ids = new Set();
 const orders = new Set();
 const required = ['candidate_id','global_order','word','pos','known_meaning_ja','hidden_meaning_ja','core_image_explanation_ja','diagram_mermaid'];
@@ -144,6 +144,28 @@ for(const card of cards){
   card.diagram_alt=visual.alt;
 }
 console.log('SVG integration verified: 5111 / 5111; duplicate/mismatch: 0; SVG bytes:',svgBytes);
+// Apply editorial scope only after validating every archived source and SVG.
+const scope = JSON.parse(await readFile(resolve('content/lexical-scope.json'),'utf8'));
+const classified = new Map();
+for(const [group,orders] of Object.entries(scope.groups)){
+  for(const n of orders){
+    if(!Number.isInteger(n)||n<1||n>cards.length||classified.has(n))throw new Error('Invalid/duplicate scope order: '+n);
+    classified.set(n,group);
+  }
+}
+if(scope.sourceCount!==cards.length||classified.size!==830||scope.groups.function_or_grammar.length!==165||scope.groups.compositional.length!==58)throw new Error('Scope manifest mismatch');
+const excluded = new Set([...scope.groups.function_or_grammar,...scope.groups.compositional]);
+const supplemental = new Set([...scope.groups.supplementary,...scope.groups.review_supplementary]);
+const pending = new Set(scope.groups.review_pending);
+cards = cards.filter(card=>!excluded.has(card.global_order)).map(card=>({
+  ...card, collection:supplemental.has(card.global_order)?'expressions':pending.has(card.global_order)?'review':'vocabulary',
+  scope_class:classified.get(card.global_order)||'unclassified'
+}));
+if(cards.length!==scope.sourceCount-excluded.size)throw new Error('Active count mismatch');
+const mainCount=cards.filter(c=>c.collection==='vocabulary').length;
+const expressionCount=cards.filter(c=>c.collection==='expressions').length;
+const reviewCount=cards.filter(c=>c.collection==='review').length;
+console.log('Editorial scope:',JSON.stringify({source:scope.sourceCount,excluded:excluded.size,active:cards.length,mainCount,expressionCount,reviewCount}));
 await rm(outputDir,{recursive:true,force:true});
 await mkdir(join(outputDir,'chunks'),{recursive:true});
 const chunkSize=200;
@@ -155,6 +177,8 @@ const catalog=cards.map((card,i)=>({
   hidden_meaning_ja:card.hidden_meaning_ja,
   known_meaning_ja:card.known_meaning_ja,
   status:card.status,
+  collection:card.collection,
+  scope_class:card.scope_class,
   chunk:Math.floor(i/chunkSize)
 }));
 const chunks=Math.ceil(cards.length/chunkSize);
@@ -170,12 +194,13 @@ for (let i=0;i<chunks;i++) {
   await writeFile(join(outputDir,filename),payload);
   hashFile(filename,payload);
 }
-const featured=[catalog[7],catalog[28],catalog[63]].filter(Boolean);
+const mainCatalog=catalog.filter(c=>c.collection==='vocabulary');
+const featured=[mainCatalog[7],mainCatalog[28],mainCatalog[63]].filter(Boolean);
 const catalogJson=JSON.stringify(catalog);
 await writeFile(join(outputDir,'catalog.json'),catalogJson);
 hashFile('catalog.json',catalogJson);
 const version=createHash('sha256').update(offlineFiles.map(f=>f.path+':'+f.sha256).join('|')).digest('hex').slice(0,20);
-const meta={visualSchemaVersion:2,count:cards.length,batches:names.length,chunks,chunkSize,featured,version,offlineFiles};
+const meta={visualSchemaVersion:2,count:cards.length,sourceCount:scope.sourceCount,excludedCount:excluded.size,mainCount,expressionCount,reviewCount,batches:names.length,chunks,chunkSize,featured,version,offlineFiles};
 await writeFile(join(outputDir,'meta.json'),JSON.stringify(meta));
 console.log('Offline content bytes:',offlineFiles.reduce((sum,file)=>sum+file.bytes,0));
 console.log('EasyVoca assets:',cards.length,'cards,',chunks,'chunks,',names.length,'batches');

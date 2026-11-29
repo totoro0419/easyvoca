@@ -18,7 +18,7 @@ for(let i=0;i<12;i++){
   }catch(error){console.log(String(error));}
   if(i<11)await sleep(5000);
 }
-if(actual?.version!==expected.version||actual.visualSchemaVersion!==2||actual.count!==5111)
+if(actual?.version!==expected.version||actual.visualSchemaVersion!==2||actual.count!==expected.count)
   throw new Error('Published version has not updated: '+JSON.stringify(actual?.version));
 let count=0;
 let bytes=0;
@@ -31,5 +31,5 @@ for(let offset=0;offset<expected.offlineFiles.length;offset+=4){
     bytes+=buffer.length;
   }));
 }
-if(count!==5111)throw new Error('Published cards mismatch '+count);
+if(count!==expected.count)throw new Error('Published cards mismatch '+count);
 console.log('Published content verified:',expected.version,count,'cards',expected.offlineFiles.length,'hashes',bytes,'bytes');

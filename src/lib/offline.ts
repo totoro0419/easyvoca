@@ -28,7 +28,7 @@ export const allContentUrls=(meta:ContentMeta):string[]=>[
 ];
 
 function isManifest(meta:ContentMeta):boolean {
-  return meta?.visualSchemaVersion===2&&meta?.count===5111&&meta.chunks===26&&typeof meta.version==='string'&&
+  return meta?.visualSchemaVersion===2&&Number.isInteger(meta?.count)&&meta.count>0&&Number.isInteger(meta.chunkSize)&&meta.chunkSize>0&&meta.chunks===Math.ceil(meta.count/meta.chunkSize)&&typeof meta.version==='string'&&
     /^[a-f0-9]{20}$/.test(meta.version)&&Array.isArray(meta.offlineFiles)&&
     meta.offlineFiles.length===meta.chunks+1 &&
     meta.offlineFiles.every(x=>/^(catalog\.json|chunks\/chunk-\d{3}\.json)$/.test(x.path)&&
@@ -47,7 +47,7 @@ async function validCached(cache:Cache,url:string,meta:ContentMeta,expected?:Con
   const response=await cache.match(url);
   if(!response?.ok)return false;
   if(!expected){
-    try {const m=await response.clone().json() as ContentMeta;return m.version===meta.version&&m.count===5111&&m.visualSchemaVersion===2;}catch{return false;}
+    try {const m=await response.clone().json() as ContentMeta;return m.version===meta.version&&m.count===meta.count&&m.visualSchemaVersion===2;}catch{return false;}
   }
   try{
     const buffer=await response.clone().arrayBuffer();
@@ -88,7 +88,7 @@ export async function cachedCount(meta:ContentMeta):Promise<number>{
 }
 export async function inspectOffline(meta:ContentMeta):Promise<OfflineStatus>{
   if(!isManifest(meta)){
-    update({done:0,total:28,ready:false,appReady:false,error:'教材データの版情報が不完全です。オンラインで再読み込みしてください。',version:meta.version??''});
+    update({done:0,total:meta?.offlineFiles?.length?meta.offlineFiles.length+1:0,ready:false,appReady:false,error:'教材データの版情報が不完全です。オンラインで再読み込みしてください。',version:meta.version??''});
     return status;
   }
   const total=allContentUrls(meta).length;
@@ -102,7 +102,7 @@ async function confirmCatalog(cache:Cache,meta:ContentMeta):Promise<void>{
   const response=await cache.match(absolute('catalog.json'));
   if(!response)throw new Error('検索用の教材目録がありません。');
   const catalog=await response.json() as CardSummary[];
-  if(catalog.length!==5111)throw new Error('教材目録が5,111件ではありません。');
+  if(catalog.length!==meta.count)throw new Error('教材目録の件数が一致しません。');
   let index=0;
   const ids=new Set<string>();
   for(let i=0;i<meta.chunks;i++){
@@ -113,14 +113,15 @@ async function confirmCatalog(cache:Cache,meta:ContentMeta):Promise<void>{
     if(chunk.length!==expected)throw new Error('チャンク内の件数が一致しません: '+i);
     for(const card of chunk){
       const summary=catalog[index];
-      if(!summary||card.candidate_id!==summary.candidate_id||card.global_order!==index+1||
+      if(!summary||card.candidate_id!==summary.candidate_id||card.global_order!==summary.global_order||
+        (index>0&&card.global_order<=catalog[index-1].global_order)||card.collection!==summary.collection||
         typeof card.diagram_svg!=='string'||!card.diagram_svg.trim()||card.word!==summary.word||
         ids.has(card.candidate_id))throw new Error('教材IDの整合性エラー: '+index);
       ids.add(card.candidate_id);index++;
     }
     if(i%4===3)await new Promise<void>(resolve=>setTimeout(resolve,0));
   }
-  if(index!==meta.count||ids.size!==5111)throw new Error('教材の総件数を検証できませんでした。');
+  if(index!==meta.count||ids.size!==meta.count)throw new Error('教材の総件数を検証できませんでした。');
 }
 
 let activeJob:Promise<void>|undefined;
